@@ -102,6 +102,50 @@
       .copy-btn{background:var(--cyan);color:#fff;border:0;border-radius:12px;padding:0 20px;font-weight:600;min-height:46px}
       @media (prefers-color-scheme:dark){.copy-btn{color:#04222e}}
       .copy-btn:active{transform:translateY(1px)}
+      .detail-actions{display:flex;flex-wrap:wrap;gap:10px}
+      .test-btn{background:var(--amber-soft);color:var(--amber);border:2px solid var(--amber);
+        border-radius:12px;padding:0 20px;font-weight:700;min-height:52px;font-size:1rem}
+      .test-btn:active{transform:translateY(1px)}
+      .undo-btn{background:none;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:0 16px;font-weight:600;min-height:46px}
+
+      /* ---------- testar e identificar ---------- */
+      .identify{flex:1 1 100%;border-top:1px solid var(--line);margin-top:6px;padding-top:18px}
+      .identify h4{margin:0 0 4px;font-size:1.05rem}
+      .identify .hint{margin:0 0 14px;color:var(--muted);line-height:1.55;font-size:.92rem;max-width:68ch}
+      .steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      .step{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px}
+      .step.done{border-color:var(--green)}
+      .step .step-top{display:flex;gap:10px;align-items:flex-start}
+      .step .n{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--cyan-soft);color:var(--cyan);
+        display:grid;place-items:center;font-weight:700;font-size:.88rem}
+      .step.done .n{background:var(--green-soft);color:var(--green)}
+      .step h5{margin:3px 0 4px;font-size:.97rem}
+      .step p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+      .step code{font-family:"IBM Plex Mono",monospace;font-size:.82em;background:var(--panel);border:1px solid var(--line);
+        border-radius:6px;padding:.1em .35em;word-break:break-all}
+      .step-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .step-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--cyan);
+        color:var(--cyan);border-radius:10px;padding:0 14px;min-height:44px;font-weight:600;font-size:.9rem;text-decoration:none}
+      .step-btn.done-toggle{border-color:var(--line);color:var(--muted)}
+      .step.done .done-toggle{border-color:var(--green);color:var(--green);background:var(--green-soft)}
+      .clues{margin:14px 0 0;padding-left:1.15rem;color:var(--muted);line-height:1.65;font-size:.92rem}
+      .clues li::marker{color:var(--cyan)}
+      .clues strong{color:var(--ink)}
+      .identify-form{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+      .identify-form h5{margin:0 0 10px;font-size:.97rem}
+      .type-row{display:flex;flex-wrap:wrap;gap:8px}
+      .type-chip{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;
+        padding:0 16px;min-height:46px;font-weight:600}
+      .type-chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+      @media (prefers-color-scheme:dark){.type-chip[aria-pressed="true"]{color:#04231a}}
+      .name-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+      .name-input{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:0 16px;min-height:50px;color:var(--ink)}
+      .name-input::placeholder{color:var(--muted)}
+      .confirm-btn{background:var(--green);color:#fff;border:0;border-radius:12px;padding:0 22px;font-weight:700;min-height:50px}
+      @media (prefers-color-scheme:dark){.confirm-btn{color:#04231a}}
+      .confirm-btn:disabled{opacity:.45;cursor:not-allowed}
+      .card .tap-hint{color:var(--amber);font-weight:700;font-size:.88rem}
 
       /* ---------- lista ---------- */
       .list-head{margin:30px 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -168,7 +212,11 @@
         .node.router .bubble{width:60px;height:60px}
         .search{width:100%}
         .tools{width:100%}
-        .detail .copy-btn{width:100%}
+        .detail-actions{width:100%}
+        .detail .copy-btn,.detail .test-btn,.detail .undo-btn{flex:1 1 100%}
+        .steps{grid-template-columns:1fr}
+        .step-btn{flex:1 1 auto}
+        .confirm-btn{flex:1 1 100%}
       }
     </style>
   </head>
@@ -177,15 +225,16 @@
       <p class="eyebrow">REDE 192.168.1.0/24 · NOITE DE 29 DE DEZEMBRO DE 2026</p>
       <h1><span class="num">8 aparelhos</span> conectados agora</h1>
       <p class="sub">
-        Varredura da rede Wi-Fi de casa: <strong>3 identificados</strong> (roteador, TV e seu celular) e
-        <strong>5 que não responderam à identificação</strong>. Na varredura anterior eram só 4 aparelhos —
-        tem mais gente ou mais aparelho na rede desta vez. Toque em um aparelho para ver os detalhes.
+        Varredura da rede Wi-Fi de casa: <strong id="introOk">3 identificados</strong> e
+        <strong id="introUnknown">5 que não responderam à identificação</strong>. Na varredura anterior eram só 4 aparelhos —
+        tem mais gente ou mais aparelho na rede desta vez. Toque em um aparelho desconhecido e use
+        <strong>Testar e identificar</strong> para descobrir quem ele é.
       </p>
 
       <section class="stats" aria-label="Resumo da varredura">
         <div class="stat"><b>8</b><span>aparelhos online na rede</span></div>
-        <div class="stat ok"><b>3</b><span>identificados: roteador, TV e celular</span></div>
-        <div class="stat warn"><b>5</b><span>sem identificação nesta varredura</span></div>
+        <div class="stat ok"><b id="statOk">3</b><span>identificados</span></div>
+        <div class="stat warn"><b id="statUnknown">5</b><span>sem identificação — toque para testar</span></div>
         <div class="stat up"><b>+4</b><span>em relação à varredura anterior (eram 4)</span></div>
       </section>
 
@@ -212,9 +261,9 @@
       <div class="list-head">
         <h2>Aparelhos encontrados</h2>
         <div class="tools">
-          <button class="chip" data-filter="all" aria-pressed="true">Todos · 8</button>
-          <button class="chip" data-filter="ok" aria-pressed="false">Identificados · 3</button>
-          <button class="chip" data-filter="unknown" aria-pressed="false">Sem identificação · 5</button>
+          <button class="chip" data-filter="all" aria-pressed="true" id="chipAll">Todos · 8</button>
+          <button class="chip" data-filter="ok" aria-pressed="false" id="chipOk">Identificados · 3</button>
+          <button class="chip" data-filter="unknown" aria-pressed="false" id="chipUnknown">Sem identificação · 5</button>
           <input class="search" id="search" type="search" placeholder="Buscar por IP ou nome…" aria-label="Buscar aparelho por IP ou nome" />
         </div>
       </div>
@@ -263,8 +312,19 @@
         tv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>',
         phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
         camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>',
-        unknown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.2 15.8a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor"/></svg>'
+        unknown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.2 15.8a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor"/></svg>',
+        laptop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18l-1.5-3h-15z"/></svg>',
+        printer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 13h10v8H7z"/></svg>'
       };
+
+      var TYPES = [
+        { key:'camera',  label:'Câmera',        icon:'camera' },
+        { key:'phone',   label:'Celular',       icon:'phone' },
+        { key:'laptop',  label:'Notebook / PC', icon:'laptop' },
+        { key:'tv',      label:'TV / TV Box',   icon:'tv' },
+        { key:'printer', label:'Impressora',    icon:'printer' },
+        { key:'other',   label:'Outro aparelho', icon:'unknown' }
+      ];
 
       /* x/y = posição no mapa, em % */
       var DEVICES = [
@@ -289,6 +349,10 @@
       var selectedIp = '192.168.1.1';
       var filter = 'all';
       var query = '';
+      var identifyOpenFor = null;   /* IP com o painel de teste aberto */
+      var pendingType = {};         /* tipo escolhido por IP, antes de confirmar */
+      var pendingName = {};         /* nome digitado por IP */
+      var testDone = {};            /* passos de teste marcados, por IP+número */
 
       var radar = document.getElementById('radar');
       var wires = document.getElementById('wires');
@@ -302,45 +366,91 @@
           ? '<span class="badge ok">Identificado</span>'
           : '<span class="badge warn">Sem identificação</span>';
       }
+      function esc(s){
+        return String(s).replace(/[&<>"']/g, function(c){
+          return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+        });
+      }
+      function copyText(text, btn, doneLabel){
+        function done(){
+          var old = btn.textContent;
+          btn.textContent = doneLabel;
+          setTimeout(function(){ btn.textContent = old; }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function(){ btn.textContent = text; });
+        } else {
+          var t = document.createElement('textarea');
+          t.value = text; document.body.appendChild(t); t.select();
+          try { document.execCommand('copy'); done(); } catch(e){ btn.textContent = text; }
+          document.body.removeChild(t);
+        }
+      }
+      function updateCounts(){
+        var ok = DEVICES.filter(function(d){ return d.status === 'ok'; }).length;
+        var unknown = DEVICES.length - ok;
+        document.getElementById('statOk').textContent = ok;
+        document.getElementById('statUnknown').textContent = unknown;
+        document.getElementById('introOk').textContent = ok + (ok === 1 ? ' identificado' : ' identificados');
+        document.getElementById('introUnknown').textContent =
+          unknown + (unknown === 1 ? ' que não respondeu à identificação' : ' que não responderam à identificação');
+        document.getElementById('chipAll').textContent = 'Todos · ' + DEVICES.length;
+        document.getElementById('chipOk').textContent = 'Identificados · ' + ok;
+        document.getElementById('chipUnknown').textContent = 'Sem identificação · ' + unknown;
+      }
       function visible(d){
         if (filter !== 'all' && d.status !== filter) return false;
         if (query && (d.ip + ' ' + d.name).toLowerCase().indexOf(query) === -1) return false;
         return true;
       }
 
-      /* fios do roteador até cada aparelho */
-      DEVICES.slice(1).forEach(function(d){
-        var line = document.createElementNS('http://www.w3.org/2000/svg','line');
-        line.setAttribute('x1',50); line.setAttribute('y1',50);
-        line.setAttribute('x2',d.x); line.setAttribute('y2',d.y);
-        if (d.status === 'unknown') line.setAttribute('class','unknown');
-        line.setAttribute('vector-effect','non-scaling-stroke');
-        wires.appendChild(line);
-      });
+      /* mapa da rede + mapa de endereços (reconstruídos ao identificar um aparelho) */
+      function buildMaps(){
+        wires.innerHTML = '';
+        Array.prototype.forEach.call(radar.querySelectorAll('.node'), function(n){ n.remove(); });
+        Array.prototype.forEach.call(addr.querySelectorAll('.mark'), function(m){ m.remove(); });
 
-      /* nós do mapa */
-      DEVICES.forEach(function(d){
-        var b = document.createElement('button');
-        b.className = 'node' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
-        b.style.left = d.x + '%'; b.style.top = d.y + '%';
-        b.dataset.ip = d.ip;
-        b.setAttribute('aria-label', d.name + ', ' + d.ip);
-        b.innerHTML = '<span class="bubble">' + ICONS[d.icon] + '</span><span class="tag">' + d.short + '</span>';
-        b.addEventListener('click', function(){ select(d.ip, true); });
-        radar.appendChild(b);
-      });
+        /* fios do roteador até cada aparelho */
+        DEVICES.slice(1).forEach(function(d){
+          var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+          line.setAttribute('x1',50); line.setAttribute('y1',50);
+          line.setAttribute('x2',d.x); line.setAttribute('y2',d.y);
+          if (d.status === 'unknown') line.setAttribute('class','unknown');
+          line.setAttribute('vector-effect','non-scaling-stroke');
+          wires.appendChild(line);
+        });
 
-      /* marcadores do mapa de endereços */
-      DEVICES.forEach(function(d){
-        var last = parseInt(d.short.slice(1), 10);
-        var m = document.createElement('button');
-        m.className = 'mark' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
-        m.style.left = (last / 255 * 100) + '%';
-        m.setAttribute('aria-label', d.name + ', ' + d.ip);
-        m.innerHTML = '<span>' + d.short + '</span>';
-        m.addEventListener('click', function(){ select(d.ip, true); });
-        addr.appendChild(m);
-      });
+        /* nós do mapa — tocar num desconhecido abre direto o teste */
+        DEVICES.forEach(function(d){
+          var b = document.createElement('button');
+          b.className = 'node' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
+          b.style.left = d.x + '%'; b.style.top = d.y + '%';
+          b.dataset.ip = d.ip;
+          b.setAttribute('aria-label', d.name + ', ' + d.ip + (d.status === 'unknown' ? '. Toque para testar e identificar' : ''));
+          b.innerHTML = '<span class="bubble">' + ICONS[d.icon] + '</span><span class="tag">' + d.short + '</span>';
+          b.addEventListener('click', function(){
+            if (d.status === 'unknown') identifyOpenFor = d.ip;
+            select(d.ip, true);
+          });
+          radar.appendChild(b);
+        });
+
+        /* marcadores do mapa de endereços */
+        DEVICES.forEach(function(d){
+          var last = parseInt(d.short.slice(1), 10);
+          var m = document.createElement('button');
+          m.className = 'mark' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
+          m.style.left = (last / 255 * 100) + '%';
+          m.setAttribute('aria-label', d.name + ', ' + d.ip);
+          m.innerHTML = '<span>' + d.short + '</span>';
+          m.addEventListener('click', function(){
+            if (d.status === 'unknown') identifyOpenFor = d.ip;
+            select(d.ip, true);
+          });
+          addr.appendChild(m);
+        });
+      }
+      buildMaps();
 
       function renderCards(){
         grid.innerHTML = '';
@@ -353,10 +463,14 @@
           c.setAttribute('aria-label', 'Ver detalhes de ' + d.name + ', ' + d.ip);
           c.innerHTML =
             '<span class="top"><span class="avatar">' + ICONS[d.icon] + '</span>' + badge(d) + '</span>' +
-            '<h3>' + d.name + '</h3>' +
+            '<h3>' + esc(d.name) + '</h3>' +
             '<span class="ip">' + d.ip + '</span>' +
-            '<p>' + d.note + '</p>';
-          c.addEventListener('click', function(){ select(d.ip, false); });
+            '<p>' + esc(d.note) + '</p>' +
+            (d.status === 'unknown' ? '<span class="tap-hint">Toque para testar e identificar →</span>' : '');
+          c.addEventListener('click', function(){
+            if (d.status === 'unknown') identifyOpenFor = d.ip;
+            select(d.ip, true);
+          });
           grid.appendChild(c);
         });
         empty.className = 'empty' + (shown === 0 ? ' show' : '');
@@ -368,26 +482,137 @@
         });
       }
 
+      function stepHtml(d, n, title, body, actionHtml){
+        var done = !!testDone[d.ip + ':' + n];
+        return '<div class="step' + (done ? ' done' : '') + '">' +
+          '<div class="step-top"><span class="n">' + (done ? '✓' : n) + '</span><div>' +
+            '<h5>' + title + '</h5><p>' + body + '</p>' +
+          '</div></div>' +
+          '<div class="step-actions">' + actionHtml +
+            '<button class="step-btn done-toggle" type="button" data-step="' + n + '" aria-pressed="' + done + '">' +
+              (done ? 'Testado ✓' : 'Marcar testado') + '</button>' +
+          '</div></div>';
+      }
+
+      function identifyHtml(d){
+        var cmd = 'nmap -sV -p 22,53,80,443,554,5000,8001,8080 ' + d.ip;
+        var typeChips = TYPES.map(function(t){
+          return '<button class="type-chip" type="button" data-type="' + t.key + '" aria-pressed="' +
+            (pendingType[d.ip] === t.key) + '">' + t.label + '</button>';
+        }).join('');
+        return '<div class="identify" id="identifyPanel">' +
+          '<h4>Testar e identificar o ' + d.short + '</h4>' +
+          '<p class="hint">Esta página é a foto da varredura, então o teste roda por estes atalhos — ' +
+            'faça um ou dois, veja as pistas e marque embaixo o que o aparelho é.</p>' +
+          '<div class="steps">' +
+            stepHtml(d, 1, 'Abrir a página do aparelho',
+              'Se abrir uma tela de login ou painel, é câmera, impressora ou aparelho de rede. ' +
+              'Se não abrir nada, costuma ser celular ou notebook.',
+              '<a class="step-btn" href="http://' + d.ip + '" target="_blank" rel="noopener">Abrir ' + d.ip + '</a>') +
+            stepHtml(d, 2, 'Testar as portas no Termux',
+              'Cole no Termux: <code>' + cmd + '</code>. Porta <strong>554</strong> = câmera, ' +
+              '<strong>8001</strong> = TV Samsung, <strong>80/443</strong> = painel web, <strong>22</strong> = computador/servidor.',
+              '<button class="step-btn" type="button" id="copyCmdBtn">Copiar comando</button>') +
+            stepHtml(d, 3, 'Conferir na lista do roteador',
+              'Na página do roteador (ou no app dele), a lista de clientes mostra o nome e o MAC de cada aparelho ligado — procure o ' + d.ip + '.',
+              '<a class="step-btn" href="http://192.168.1.1" target="_blank" rel="noopener">Abrir o roteador</a>') +
+            stepHtml(d, 4, 'Teste de desligar',
+              'Desconfia de um aparelho específico? Desligue ele (ou tire do Wi-Fi) e peça uma nova varredura: se o ' + d.short + ' sumir, era ele.',
+              '') +
+          '</div>' +
+          '<div class="identify-form">' +
+            '<h5>Descobriu o que é? Marque aqui:</h5>' +
+            '<div class="type-row">' + typeChips + '</div>' +
+            '<div class="name-row">' +
+              '<input class="name-input" id="identifyName" type="text" maxlength="40" ' +
+                'placeholder="Nome dele (opcional) — ex.: câmera da garagem" aria-label="Nome do aparelho" ' +
+                'value="' + esc(pendingName[d.ip] || '') + '" />' +
+              '<button class="confirm-btn" id="confirmBtn" type="button"' + (pendingType[d.ip] ? '' : ' disabled') + '>' +
+                'Marcar como identificado</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
       function renderDetail(){
         var d = DEVICES.filter(function(x){ return x.ip === selectedIp; })[0];
+        var open = d.status === 'unknown' && identifyOpenFor === d.ip;
         detail.innerHTML =
           '<div class="who"><div class="avatar">' + ICONS[d.icon] + '</div><div>' +
-            '<h3>' + d.name + badge(d) + '</h3>' +
+            '<h3>' + esc(d.name) + badge(d) + '</h3>' +
             '<span class="ip">' + d.ip + '</span>' +
-            '<p class="note">' + d.note + '</p>' +
+            '<p class="note">' + esc(d.note) + '</p>' +
           '</div></div>' +
-          '<button class="copy-btn" id="copyBtn" type="button">Copiar IP</button>';
+          '<div class="detail-actions">' +
+            (d.status === 'unknown'
+              ? '<button class="test-btn" id="testBtn" type="button" aria-expanded="' + open + '">' +
+                  (open ? 'Fechar o teste' : 'Testar e identificar') + '</button>'
+              : '') +
+            (d.userIdentified
+              ? '<button class="undo-btn" id="undoBtn" type="button">Desfazer identificação</button>'
+              : '') +
+            '<button class="copy-btn" id="copyBtn" type="button">Copiar IP</button>' +
+          '</div>' +
+          (open ? identifyHtml(d) : '');
+
         document.getElementById('copyBtn').addEventListener('click', function(){
-          var btn = this;
-          function done(){ btn.textContent = 'IP copiado ✓'; setTimeout(function(){ btn.textContent = 'Copiar IP'; }, 1800); }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(d.ip).then(done, function(){ btn.textContent = d.ip; });
-          } else {
-            var t = document.createElement('textarea');
-            t.value = d.ip; document.body.appendChild(t); t.select();
-            try { document.execCommand('copy'); done(); } catch(e){ btn.textContent = d.ip; }
-            document.body.removeChild(t);
+          copyText(d.ip, this, 'IP copiado ✓');
+        });
+
+        var testBtn = document.getElementById('testBtn');
+        if (testBtn) testBtn.addEventListener('click', function(){
+          identifyOpenFor = open ? null : d.ip;
+          renderDetail();
+          if (!open) {
+            var panel = document.getElementById('identifyPanel');
+            if (panel) panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
           }
+        });
+
+        var undoBtn = document.getElementById('undoBtn');
+        if (undoBtn) undoBtn.addEventListener('click', function(){
+          d.name = d._orig.name; d.icon = d._orig.icon;
+          d.status = d._orig.status; d.note = d._orig.note;
+          d.userIdentified = false;
+          identifyOpenFor = d.ip;
+          buildMaps(); updateCounts(); renderDetail(); renderCards();
+        });
+
+        if (!open) return;
+
+        Array.prototype.forEach.call(detail.querySelectorAll('.done-toggle'), function(btn){
+          btn.addEventListener('click', function(){
+            var key = d.ip + ':' + btn.dataset.step;
+            testDone[key] = !testDone[key];
+            renderDetail();
+          });
+        });
+        var copyCmdBtn = document.getElementById('copyCmdBtn');
+        if (copyCmdBtn) copyCmdBtn.addEventListener('click', function(){
+          copyText('nmap -sV -p 22,53,80,443,554,5000,8001,8080 ' + d.ip, this, 'Comando copiado ✓');
+        });
+        Array.prototype.forEach.call(detail.querySelectorAll('.type-chip'), function(chip){
+          chip.addEventListener('click', function(){
+            pendingType[d.ip] = chip.dataset.type;
+            renderDetail();
+          });
+        });
+        var nameInput = document.getElementById('identifyName');
+        nameInput.addEventListener('input', function(){ pendingName[d.ip] = this.value; });
+        document.getElementById('confirmBtn').addEventListener('click', function(){
+          var type = TYPES.filter(function(t){ return t.key === pendingType[d.ip]; })[0];
+          if (!type) return;
+          if (!d._orig) d._orig = { name:d.name, icon:d.icon, status:d.status, note:d.note };
+          var given = (pendingName[d.ip] || '').trim();
+          d.name = given || type.label;
+          d.icon = type.icon;
+          d.status = 'ok';
+          d.userIdentified = true;
+          d.note = 'Identificado por você nesta sessão como ' + type.label.toLowerCase() +
+            (given ? ' (“' + given + '”)' : '') + '. Na varredura ele não tinha se identificado.';
+          identifyOpenFor = null;
+          buildMaps(); updateCounts(); renderDetail(); renderCards();
+          detail.scrollIntoView({ behavior:'smooth', block:'nearest' });
         });
       }
 
@@ -412,6 +637,7 @@
         renderCards();
       });
 
+      updateCounts();
       renderDetail();
       renderCards();
     </script>
