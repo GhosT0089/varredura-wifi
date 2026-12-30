@@ -346,6 +346,21 @@
           note:'Está online, mas não respondeu à identificação nesta varredura.' }
       ];
 
+      /* identificações salvas neste celular */
+      try {
+        var salvos = JSON.parse(localStorage.getItem('aiva-identificados') || '{}');
+        DEVICES.forEach(function(d){
+          var sv = salvos[d.ip];
+          if (!sv) return;
+          var t = TYPES.filter(function(x){ return x.key === sv.type; })[0];
+          if (!t) return;
+          d._orig = { name:d.name, icon:d.icon, status:d.status, note:d.note };
+          d.name = sv.name || t.label; d.icon = t.icon; d.status = 'ok';
+          d.userIdentified = true;
+          d.note = 'Identificado por você neste celular como ' + t.label.toLowerCase() + '.';
+        });
+      } catch(e) {}
+
       var selectedIp = '192.168.1.1';
       var filter = 'all';
       var query = '';
@@ -495,7 +510,7 @@
       }
 
       function identifyHtml(d){
-        var cmd = 'nmap -sV -p 22,53,80,443,554,5000,8001,8080 ' + d.ip;
+        var cmd = 'python3 ~/testar_aparelho.py ' + d.ip;
         var typeChips = TYPES.map(function(t){
           return '<button class="type-chip" type="button" data-type="' + t.key + '" aria-pressed="' +
             (pendingType[d.ip] === t.key) + '">' + t.label + '</button>';
@@ -510,7 +525,7 @@
               'Se não abrir nada, costuma ser celular ou notebook.',
               '<a class="step-btn" href="http://' + d.ip + '" target="_blank" rel="noopener">Abrir ' + d.ip + '</a>') +
             stepHtml(d, 2, 'Testar as portas no Termux',
-              'Cole no Termux: <code>' + cmd + '</code>. Porta <strong>554</strong> = câmera, ' +
+              'Cole no Termux: <code>' + cmd + '</code> — o código foi criado no próprio Termux e já responde o tipo provável. Porta <strong>554</strong> = câmera, ' +
               '<strong>8001</strong> = TV Samsung, <strong>80/443</strong> = painel web, <strong>22</strong> = computador/servidor.',
               '<button class="step-btn" type="button" id="copyCmdBtn">Copiar comando</button>') +
             stepHtml(d, 3, 'Conferir na lista do roteador',
@@ -574,6 +589,11 @@
           d.name = d._orig.name; d.icon = d._orig.icon;
           d.status = d._orig.status; d.note = d._orig.note;
           d.userIdentified = false;
+          try {
+            var sv3 = JSON.parse(localStorage.getItem('aiva-identificados') || '{}');
+            delete sv3[d.ip];
+            localStorage.setItem('aiva-identificados', JSON.stringify(sv3));
+          } catch(e) {}
           identifyOpenFor = d.ip;
           buildMaps(); updateCounts(); renderDetail(); renderCards();
         });
@@ -589,7 +609,7 @@
         });
         var copyCmdBtn = document.getElementById('copyCmdBtn');
         if (copyCmdBtn) copyCmdBtn.addEventListener('click', function(){
-          copyText('nmap -sV -p 22,53,80,443,554,5000,8001,8080 ' + d.ip, this, 'Comando copiado ✓');
+          copyText('python3 ~/testar_aparelho.py ' + d.ip, this, 'Comando copiado ✓');
         });
         Array.prototype.forEach.call(detail.querySelectorAll('.type-chip'), function(chip){
           chip.addEventListener('click', function(){
@@ -608,7 +628,12 @@
           d.icon = type.icon;
           d.status = 'ok';
           d.userIdentified = true;
-          d.note = 'Identificado por você nesta sessão como ' + type.label.toLowerCase() +
+          try {
+            var sv2 = JSON.parse(localStorage.getItem('aiva-identificados') || '{}');
+            sv2[d.ip] = { type: type.key, name: given };
+            localStorage.setItem('aiva-identificados', JSON.stringify(sv2));
+          } catch(e) {}
+          d.note = 'Identificado por você neste celular como ' + type.label.toLowerCase() +
             (given ? ' (“' + given + '”)' : '') + '. Na varredura ele não tinha se identificado.';
           identifyOpenFor = null;
           buildMaps(); updateCounts(); renderDetail(); renderCards();
