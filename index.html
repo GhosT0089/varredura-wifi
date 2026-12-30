@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Varredura Wi-Fi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#e9eef5; --panel:#ffffff; --panel2:#f2f6fb; --ink:#0d1b2e; --muted:#52657c;
+        --line:#d3deeb; --cyan:#0277b6; --cyan-soft:#e0f2fb; --green:#067647; --green-soft:#dcf5e9;
+        --amber:#9a6206; --amber-soft:#fdf0d3; --node:#ffffff; --shadow:0 10px 30px rgba(13,40,75,.10);
+        --grid:rgba(2,119,182,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#060b16; --panel:#0c1628; --panel2:#101d36; --ink:#e8f0fb; --muted:#93a7c2;
+          --line:#1e3357; --cyan:#2fd4f2; --cyan-soft:#0a2c42; --green:#3ddc97; --green-soft:#0a2f26;
+          --amber:#ffc44d; --amber-soft:#38290a; --node:#0e1d38; --shadow:0 14px 36px rgba(0,0,0,.45);
+          --grid:rgba(47,212,242,.09);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        -webkit-font-smoothing:antialiased;
+      }
+      button,input{font:inherit}
+      button{min-height:40px;cursor:pointer}
+      .wrap{max-width:1120px;margin:0 auto;padding:22px 18px 44px}
+
+      /* ---------- topo / resumo ---------- */
+      .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.06em;color:var(--cyan);font-weight:600}
+      h1{font-size:clamp(1.7rem,5vw,2.6rem);line-height:1.08;margin:.35rem 0 .5rem;letter-spacing:-.02em}
+      h1 .num{color:var(--cyan)}
+      .sub{color:var(--muted);margin:0;max-width:62ch;line-height:1.55}
+      .sub code,.mono{font-family:"IBM Plex Mono",monospace}
+      .sub code{background:var(--cyan-soft);color:var(--ink);padding:.08em .4em;border-radius:6px;font-size:.92em}
+
+      .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 18px}
+      .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;box-shadow:var(--shadow)}
+      .stat b{display:block;font-size:2rem;line-height:1;letter-spacing:-.02em}
+      .stat span{display:block;margin-top:7px;color:var(--muted);font-size:.86rem;line-height:1.35}
+      .stat.ok b{color:var(--green)} .stat.warn b{color:var(--amber)} .stat.up b{color:var(--cyan)}
+
+      /* ---------- radar ---------- */
+      .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+      .radar-panel{padding:18px 18px 10px;overflow:hidden}
+      .panel-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+      .panel-head h2{margin:0;font-size:1.12rem;letter-spacing:-.01em}
+      .panel-head p{margin:0;color:var(--muted);font-size:.88rem}
+      .legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 2px;font-size:.84rem;color:var(--muted)}
+      .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+      .dot-ok{background:var(--green)} .dot-warn{background:var(--amber)} .dot-router{background:var(--cyan)}
+
+      .radar{position:relative;height:430px;margin-top:6px;
+        background:
+          linear-gradient(var(--grid) 1px,transparent 1px),
+          linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+        background-size:44px 44px;border-radius:14px}
+      .radar svg.wires{position:absolute;inset:0;width:100%;height:100%}
+      .radar svg.wires line{stroke:var(--cyan);stroke-opacity:.38;stroke-width:1.4;stroke-dasharray:4 5}
+      .radar svg.wires line.unknown{stroke:var(--amber);stroke-opacity:.45}
+      .ring{position:absolute;left:50%;top:50%;border:1px solid var(--cyan);border-radius:50%;opacity:.22;transform:translate(-50%,-50%);pointer-events:none}
+      .ring.r1{width:190px;height:190px}.ring.r2{width:330px;height:330px}.ring.r3{width:470px;height:470px;opacity:.12}
+      .pulse{position:absolute;left:50%;top:50%;width:120px;height:120px;border:2px solid var(--cyan);border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;animation:pulse 3.2s ease-out infinite}
+      @keyframes pulse{0%{transform:translate(-50%,-50%) scale(.35);opacity:.55}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+      @media (prefers-reduced-motion:reduce){.pulse{animation:none;display:none}html{scroll-behavior:auto}}
+
+      .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;
+        background:none;border:0;padding:4px;color:var(--ink);min-width:64px;z-index:2}
+      .node .bubble{width:52px;height:52px;border-radius:50%;background:var(--node);border:2px solid var(--green);
+        display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .15s ease,border-color .15s ease}
+      .node.unknown .bubble{border-color:var(--amber)}
+      .node.router .bubble{width:68px;height:68px;border-color:var(--cyan)}
+      .node svg{width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      .node.router svg{width:34px;height:34px}
+      .node .tag{font-family:"IBM Plex Mono",monospace;font-size:.76rem;font-weight:600;background:var(--panel);
+        border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+      .node:hover .bubble,.node:focus-visible .bubble{transform:scale(1.1)}
+      .node.selected .bubble{outline:3px solid var(--cyan);outline-offset:2px}
+      .node.dim{opacity:.22}
+
+      /* ---------- detalhe ---------- */
+      .detail{margin-top:16px;padding:18px;display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;justify-content:space-between}
+      .detail .who{display:flex;gap:14px;align-items:center;min-width:min(100%,340px)}
+      .detail .avatar{width:56px;height:56px;flex:0 0 auto;border-radius:16px;background:var(--cyan-soft);display:grid;place-items:center}
+      .detail .avatar svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      .detail h3{margin:0 0 3px;font-size:1.18rem}
+      .detail .ip{font-family:"IBM Plex Mono",monospace;font-size:1.02rem;color:var(--cyan);font-weight:600}
+      .detail .note{margin:4px 0 0;color:var(--muted);line-height:1.5;max-width:52ch}
+      .badge{display:inline-block;font-size:.76rem;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:4px 10px;vertical-align:2px;margin-left:8px}
+      .badge.ok{background:var(--green-soft);color:var(--green)}
+      .badge.warn{background:var(--amber-soft);color:var(--amber)}
+      .copy-btn{background:var(--cyan);color:#fff;border:0;border-radius:12px;padding:0 20px;font-weight:600;min-height:46px}
+      @media (prefers-color-scheme:dark){.copy-btn{color:#04222e}}
+      .copy-btn:active{transform:translateY(1px)}
+
+      /* ---------- lista ---------- */
+      .list-head{margin:30px 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+      .list-head h2{margin:0;font-size:1.3rem;letter-spacing:-.01em}
+      .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .chip{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:0 16px;font-weight:600;font-size:.9rem}
+      .chip[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan);color:#fff}
+      @media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{color:#04222e}}
+      .search{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:42px;color:var(--ink);width:190px}
+      .search::placeholder{color:var(--muted)}
+
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+      .card{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);
+        display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);width:100%}
+      .card:hover{border-color:var(--cyan)}
+      .card.selected{outline:2px solid var(--cyan);outline-offset:1px}
+      .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      .card .avatar{width:46px;height:46px;border-radius:13px;background:var(--panel2);display:grid;place-items:center}
+      .card .avatar svg{width:25px;height:25px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      .card .badge{margin:0}
+      .card h3{margin:2px 0 0;font-size:1.02rem}
+      .card .ip{font-family:"IBM Plex Mono",monospace;color:var(--cyan);font-weight:600}
+      .card p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.5}
+      .empty{display:none;background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:26px;text-align:center;color:var(--muted)}
+      .empty.show{display:block}
+
+      /* ---------- comparativo + mapa de endereços ---------- */
+      .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+      .box{padding:18px}
+      .box h2{margin:0 0 6px;font-size:1.08rem}
+      .box p{margin:0;color:var(--muted);line-height:1.55;font-size:.94rem}
+      .bar-row{display:grid;grid-template-columns:86px 1fr 30px;gap:10px;align-items:center;margin-top:14px;font-size:.9rem}
+      .bar-track{height:18px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+      .bar-fill{height:100%;border-radius:999px;background:var(--muted);opacity:.55}
+      .bar-fill.now{background:var(--cyan);opacity:1}
+      .bar-row b{font-family:"IBM Plex Mono",monospace;text-align:right}
+
+      .addr{position:relative;height:74px;margin-top:22px}
+      .addr .track{position:absolute;left:0;right:0;top:26px;height:6px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+      .addr .mark{position:absolute;top:29px;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);
+        border:2px solid var(--panel);background:var(--green);padding:0;min-height:14px}
+      .addr .mark.unknown{background:var(--amber)}
+      .addr .mark.router{background:var(--cyan)}
+      .addr .mark span{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-family:"IBM Plex Mono",monospace;
+        font-size:.72rem;font-weight:600;color:var(--muted)}
+      .addr .scale{position:absolute;left:0;right:0;top:52px;display:flex;justify-content:space-between;
+        font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--muted)}
+
+      .insights{margin-top:16px;padding:18px}
+      .insights h2{margin:0 0 10px;font-size:1.08rem}
+      .insights ul{margin:0;padding-left:1.15rem;line-height:1.65;color:var(--muted)}
+      .insights li::marker{color:var(--cyan)}
+      .insights strong{color:var(--ink)}
+      footer{margin-top:22px;color:var(--muted);font-size:.86rem;line-height:1.6;text-align:center}
+
+      @media (max-width:760px){
+        .wrap{padding:16px 14px 38px}
+        .stats{grid-template-columns:1fr 1fr}
+        .cols{grid-template-columns:1fr}
+        .radar{height:380px}
+        .ring.r3{display:none}
+        .node{min-width:56px}
+        .node .bubble{width:46px;height:46px}
+        .node.router .bubble{width:60px;height:60px}
+        .search{width:100%}
+        .tools{width:100%}
+        .detail .copy-btn{width:100%}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="eyebrow">REDE 192.168.1.0/24 · NOITE DE 29 DE DEZEMBRO DE 2026</p>
+      <h1><span class="num">8 aparelhos</span> conectados agora</h1>
+      <p class="sub">
+        Varredura da rede Wi-Fi de casa: <strong>3 identificados</strong> (roteador, TV e seu celular) e
+        <strong>5 que não responderam à identificação</strong>. Na varredura anterior eram só 4 aparelhos —
+        tem mais gente ou mais aparelho na rede desta vez. Toque em um aparelho para ver os detalhes.
+      </p>
+
+      <section class="stats" aria-label="Resumo da varredura">
+        <div class="stat"><b>8</b><span>aparelhos online na rede</span></div>
+        <div class="stat ok"><b>3</b><span>identificados: roteador, TV e celular</span></div>
+        <div class="stat warn"><b>5</b><span>sem identificação nesta varredura</span></div>
+        <div class="stat up"><b>+4</b><span>em relação à varredura anterior (eram 4)</span></div>
+      </section>
+
+      <section class="panel radar-panel" aria-label="Mapa da rede">
+        <div class="panel-head">
+          <h2>Mapa da rede</h2>
+          <p>Todos ligados ao roteador <span class="mono">192.168.1.1</span></p>
+        </div>
+        <div class="legend">
+          <span><i class="dot-router"></i>Roteador</span>
+          <span><i class="dot-ok"></i>Identificado</span>
+          <span><i class="dot-warn"></i>Sem identificação</span>
+        </div>
+        <div class="radar" id="radar">
+          <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+          <div class="pulse"></div>
+          <svg class="wires" id="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <!-- nós inseridos pelo script -->
+        </div>
+      </section>
+
+      <section class="panel detail" id="detail" aria-live="polite"></section>
+
+      <div class="list-head">
+        <h2>Aparelhos encontrados</h2>
+        <div class="tools">
+          <button class="chip" data-filter="all" aria-pressed="true">Todos · 8</button>
+          <button class="chip" data-filter="ok" aria-pressed="false">Identificados · 3</button>
+          <button class="chip" data-filter="unknown" aria-pressed="false">Sem identificação · 5</button>
+          <input class="search" id="search" type="search" placeholder="Buscar por IP ou nome…" aria-label="Buscar aparelho por IP ou nome" />
+        </div>
+      </div>
+
+      <section class="grid" id="grid" aria-label="Lista de aparelhos"></section>
+      <div class="empty" id="empty">Nenhum aparelho bate com essa busca.</div>
+
+      <div class="cols">
+        <section class="panel box" aria-label="Comparativo com a varredura anterior">
+          <h2>Antes × agora</h2>
+          <p>A rede dobrou de tamanho entre uma varredura e outra.</p>
+          <div class="bar-row"><span>Anterior</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><b>4</b></div>
+          <div class="bar-row"><span>Agora</span><div class="bar-track"><div class="bar-fill now" style="width:100%"></div></div><b>8</b></div>
+          <p style="margin-top:14px">Seu celular também trocou de endereço: saiu do <span class="mono">.7</span> e agora está no <span class="mono">.25</span> — mudança normal do roteador (DHCP).</p>
+        </section>
+
+        <section class="panel box" aria-label="Mapa de endereços IP">
+          <h2>Onde cada um está no endereço</h2>
+          <p>Todos os aparelhos ocupam o comecinho da faixa, entre <span class="mono">.1</span> e <span class="mono">.34</span> de 254 endereços possíveis.</p>
+          <div class="addr" id="addr">
+            <div class="track"></div>
+            <div class="scale"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel insights" aria-label="Leitura rápida">
+        <h2>Leitura rápida</h2>
+        <ul>
+          <li><strong>5 sem identificação não quer dizer invasor.</strong> Celular de visita, aparelho em modo de economia ou equipamento que simplesmente não responde à pergunta de identificação entram nessa lista.</li>
+          <li><strong>O <span class="mono">.19</span> tem uma pista:</strong> na varredura anterior ele parecia uma câmera (portas de vídeo RTSP e UPnP abertas) — provavelmente a câmera da garagem. Nesta varredura ele não se identificou, então fica como provável, não confirmado.</li>
+          <li><strong>O <span class="mono">.7</span> foi reaproveitado:</strong> era o endereço do seu celular e agora outro aparelho está nele.</li>
+          <li><strong>Para confirmar quem é quem,</strong> o caminho é a lista de clientes no aplicativo ou na página do roteador — lá aparece o nome de cada aparelho ligado.</li>
+        </ul>
+      </section>
+
+      <footer>
+        Foto da varredura feita na noite de 29 de dezembro de 2026, na rede 192.168.1.0/24.<br />
+        Endereços IP podem mudar quando um aparelho reconecta — para o retrato atual, é só pedir uma nova varredura.
+      </footer>
+    </main>
+
+    <script>
+      var ICONS = {
+        router: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 14V6M17 14V6"/><circle cx="7" cy="17" r="1" fill="currentColor"/><path d="M11 17h6"/></svg>',
+        tv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>',
+        phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+        camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>',
+        unknown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.2 15.8a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor"/></svg>'
+      };
+
+      /* x/y = posição no mapa, em % */
+      var DEVICES = [
+        { ip:'192.168.1.1',  short:'.1',  name:'Roteador',            icon:'router',  status:'ok',      x:50, y:50,
+          note:'O centro da rede: distribui os endereços e liga todo mundo à internet.' },
+        { ip:'192.168.1.4',  short:'.4',  name:'TV',                  icon:'tv',      status:'ok',      x:50, y:13,
+          note:'A TV Samsung de 50″ da sala, no mesmo endereço de sempre.' },
+        { ip:'192.168.1.25', short:'.25', name:'Seu celular',         icon:'phone',   status:'ok',      x:82, y:30,
+          note:'Mudou de endereço: antes estava no .7, agora está no .25 (o roteador trocou via DHCP).' },
+        { ip:'192.168.1.2',  short:'.2',  name:'Aparelho desconhecido', icon:'unknown', status:'unknown', x:18, y:26,
+          note:'Está online, mas não respondeu à identificação nesta varredura.' },
+        { ip:'192.168.1.7',  short:'.7',  name:'Aparelho desconhecido', icon:'unknown', status:'unknown', x:15, y:62,
+          note:'Endereço que o seu celular usava antes — agora outro aparelho está nele e não se identificou.' },
+        { ip:'192.168.1.19', short:'.19', name:'Provável câmera',     icon:'camera',  status:'unknown', x:36, y:86,
+          note:'Não se identificou desta vez. Na varredura anterior parecia uma câmera (vídeo RTSP + UPnP) — provavelmente a câmera da garagem.' },
+        { ip:'192.168.1.24', short:'.24', name:'Aparelho desconhecido', icon:'unknown', status:'unknown', x:68, y:84,
+          note:'Está online, mas não respondeu à identificação nesta varredura.' },
+        { ip:'192.168.1.34', short:'.34', name:'Aparelho desconhecido', icon:'unknown', status:'unknown', x:86, y:64,
+          note:'Está online, mas não respondeu à identificação nesta varredura.' }
+      ];
+
+      var selectedIp = '192.168.1.1';
+      var filter = 'all';
+      var query = '';
+
+      var radar = document.getElementById('radar');
+      var wires = document.getElementById('wires');
+      var grid = document.getElementById('grid');
+      var detail = document.getElementById('detail');
+      var empty = document.getElementById('empty');
+      var addr = document.getElementById('addr');
+
+      function badge(d){
+        return d.status === 'ok'
+          ? '<span class="badge ok">Identificado</span>'
+          : '<span class="badge warn">Sem identificação</span>';
+      }
+      function visible(d){
+        if (filter !== 'all' && d.status !== filter) return false;
+        if (query && (d.ip + ' ' + d.name).toLowerCase().indexOf(query) === -1) return false;
+        return true;
+      }
+
+      /* fios do roteador até cada aparelho */
+      DEVICES.slice(1).forEach(function(d){
+        var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1',50); line.setAttribute('y1',50);
+        line.setAttribute('x2',d.x); line.setAttribute('y2',d.y);
+        if (d.status === 'unknown') line.setAttribute('class','unknown');
+        line.setAttribute('vector-effect','non-scaling-stroke');
+        wires.appendChild(line);
+      });
+
+      /* nós do mapa */
+      DEVICES.forEach(function(d){
+        var b = document.createElement('button');
+        b.className = 'node' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
+        b.style.left = d.x + '%'; b.style.top = d.y + '%';
+        b.dataset.ip = d.ip;
+        b.setAttribute('aria-label', d.name + ', ' + d.ip);
+        b.innerHTML = '<span class="bubble">' + ICONS[d.icon] + '</span><span class="tag">' + d.short + '</span>';
+        b.addEventListener('click', function(){ select(d.ip, true); });
+        radar.appendChild(b);
+      });
+
+      /* marcadores do mapa de endereços */
+      DEVICES.forEach(function(d){
+        var last = parseInt(d.short.slice(1), 10);
+        var m = document.createElement('button');
+        m.className = 'mark' + (d.status === 'unknown' ? ' unknown' : '') + (d.icon === 'router' ? ' router' : '');
+        m.style.left = (last / 255 * 100) + '%';
+        m.setAttribute('aria-label', d.name + ', ' + d.ip);
+        m.innerHTML = '<span>' + d.short + '</span>';
+        m.addEventListener('click', function(){ select(d.ip, true); });
+        addr.appendChild(m);
+      });
+
+      function renderCards(){
+        grid.innerHTML = '';
+        var shown = 0;
+        DEVICES.forEach(function(d){
+          if (!visible(d)) return;
+          shown++;
+          var c = document.createElement('button');
+          c.className = 'card' + (d.ip === selectedIp ? ' selected' : '');
+          c.setAttribute('aria-label', 'Ver detalhes de ' + d.name + ', ' + d.ip);
+          c.innerHTML =
+            '<span class="top"><span class="avatar">' + ICONS[d.icon] + '</span>' + badge(d) + '</span>' +
+            '<h3>' + d.name + '</h3>' +
+            '<span class="ip">' + d.ip + '</span>' +
+            '<p>' + d.note + '</p>';
+          c.addEventListener('click', function(){ select(d.ip, false); });
+          grid.appendChild(c);
+        });
+        empty.className = 'empty' + (shown === 0 ? ' show' : '');
+        /* apaga no mapa quem ficou fora do filtro */
+        Array.prototype.forEach.call(radar.querySelectorAll('.node'), function(n){
+          var d = DEVICES.filter(function(x){ return x.ip === n.dataset.ip; })[0];
+          n.classList.toggle('dim', !visible(d));
+          n.classList.toggle('selected', d.ip === selectedIp);
+        });
+      }
+
+      function renderDetail(){
+        var d = DEVICES.filter(function(x){ return x.ip === selectedIp; })[0];
+        detail.innerHTML =
+          '<div class="who"><div class="avatar">' + ICONS[d.icon] + '</div><div>' +
+            '<h3>' + d.name + badge(d) + '</h3>' +
+            '<span class="ip">' + d.ip + '</span>' +
+            '<p class="note">' + d.note + '</p>' +
+          '</div></div>' +
+          '<button class="copy-btn" id="copyBtn" type="button">Copiar IP</button>';
+        document.getElementById('copyBtn').addEventListener('click', function(){
+          var btn = this;
+          function done(){ btn.textContent = 'IP copiado ✓'; setTimeout(function(){ btn.textContent = 'Copiar IP'; }, 1800); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(d.ip).then(done, function(){ btn.textContent = d.ip; });
+          } else {
+            var t = document.createElement('textarea');
+            t.value = d.ip; document.body.appendChild(t); t.select();
+            try { document.execCommand('copy'); done(); } catch(e){ btn.textContent = d.ip; }
+            document.body.removeChild(t);
+          }
+        });
+      }
+
+      function select(ip, scroll){
+        selectedIp = ip;
+        renderDetail();
+        renderCards();
+        if (scroll) detail.scrollIntoView({ behavior:'smooth', block:'nearest' });
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(chip){
+        chip.addEventListener('click', function(){
+          filter = chip.dataset.filter;
+          Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){
+            c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+          });
+          renderCards();
+        });
+      });
+      document.getElementById('search').addEventListener('input', function(){
+        query = this.value.trim().toLowerCase();
+        renderCards();
+      });
+
+      renderDetail();
+      renderCards();
+    </script>
+  </body>
+</html>
